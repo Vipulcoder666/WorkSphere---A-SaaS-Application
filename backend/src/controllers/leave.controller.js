@@ -2,7 +2,7 @@ const { z } = require('zod');
 const leaveService = require('../services/leave.service');
 
 const applyLeaveSchema = z.object({
-  employeeId: z.number().int().positive('Employee ID must be a positive integer'),
+  employeeId: z.number().int().positive('Employee ID must be a positive integer').optional(),
   leaveType: z.string().min(2, 'Leave type is required'),
   startDate: z.string().refine((val) => !Number.isNaN(Date.parse(val)), 'Invalid start date'),
   endDate: z.string().refine((val) => !Number.isNaN(Date.parse(val)), 'Invalid end date'),
@@ -25,6 +25,8 @@ async function applyLeave(req, res) {
 
     const leave = await leaveService.applyLeave({
       ...parsed.data,
+      userId: req.user.userId,
+      role: req.user.role,
       companyId: req.user.companyId,
     });
 
@@ -47,7 +49,12 @@ async function getLeaves(req, res) {
       return res.status(400).json({ error: 'Invalid status filter' });
     }
 
-    const leaves = await leaveService.getLeaves(req.user.companyId, status);
+    const leaves = await leaveService.getLeaves({
+      companyId: req.user.companyId,
+      userId: req.user.userId,
+      role: req.user.role,
+      status,
+    });
     res.status(200).json({ data: leaves });
   } catch (error) {
     console.error(error);

@@ -1,20 +1,22 @@
 const prisma = require('../config/prisma');
+const { resolveTargetEmployeeId, createHttpError } = require('../utils/resolveEmployee');
 
-function createHttpError(message, statusCode) {
-  const error = new Error(message);
-  error.statusCode = statusCode;
-  return error;
-}
-
-async function applyLeave({ employeeId, companyId, leaveType, startDate, endDate, reason }) {
-  // Verify the employee belongs to the authenticated user's company
-  const employee = await prisma.employee.findFirst({
-    where: { id: employeeId, companyId },
+async function applyLeave({
+  employeeId,
+  userId,
+  role,
+  companyId,
+  leaveType,
+  startDate,
+  endDate,
+  reason,
+}) {
+  const targetEmployeeId = await resolveTargetEmployeeId({
+    userId,
+    companyId,
+    role,
+    requestedEmployeeId: employeeId,
   });
-
-  if (!employee) {
-    throw createHttpError('Employee not found in your company', 404);
-  }
 
   const start = new Date(startDate);
   const end = new Date(endDate);
@@ -25,7 +27,7 @@ async function applyLeave({ employeeId, companyId, leaveType, startDate, endDate
 
   return prisma.leaveRequest.create({
     data: {
-      employeeId,
+      employeeId: targetEmployeeId,
       companyId,
       leaveType,
       startDate: start,
@@ -35,8 +37,13 @@ async function applyLeave({ employeeId, companyId, leaveType, startDate, endDate
   });
 }
 
-async function getLeaves(companyId, status) {
+async function getLeaves({ companyId, userId, role, status }) {
   const whereClause = { companyId };
+
+  if (role === 'EMPLOYEE') {
+    const selfEmployeeId = await resolveTargetEmployeeId({ userId, companyId, role });
+    whereClause.employeeId = selfEmployeeId;
+  }
 
   if (status) {
     whereClause.status = status;

@@ -1,4 +1,5 @@
 const prisma = require('../config/prisma');
+const { resolveTargetEmployeeId, createHttpError } = require('../utils/resolveEmployee');
 
 // Normalize current date to YYYY-MM-DD (UTC midnight) for PostgreSQL @db.Date
 function getTodayDate() {
@@ -6,21 +7,13 @@ function getTodayDate() {
   return new Date(todayStr);
 }
 
-function createHttpError(message, statusCode) {
-  const error = new Error(message);
-  error.statusCode = statusCode;
-  return error;
-}
-
-async function checkIn(employeeId, companyId) {
-  // Ensure the employee belongs to the authenticated user's company
-  const employee = await prisma.employee.findFirst({
-    where: { id: employeeId, companyId },
+async function checkIn({ requestedEmployeeId, userId, role, companyId }) {
+  const employeeId = await resolveTargetEmployeeId({
+    userId,
+    companyId,
+    role,
+    requestedEmployeeId,
   });
-
-  if (!employee) {
-    throw createHttpError('Employee not found in your company', 404);
-  }
 
   const today = getTodayDate();
 
@@ -45,7 +38,14 @@ async function checkIn(employeeId, companyId) {
   });
 }
 
-async function checkOut(employeeId, companyId) {
+async function checkOut({ requestedEmployeeId, userId, role, companyId }) {
+  const employeeId = await resolveTargetEmployeeId({
+    userId,
+    companyId,
+    role,
+    requestedEmployeeId,
+  });
+
   const today = getTodayDate();
 
   const existing = await prisma.attendance.findFirst({
@@ -66,10 +66,12 @@ async function checkOut(employeeId, companyId) {
   });
 }
 
-async function getAttendanceHistory(companyId, employeeId) {
+async function getAttendanceHistory({ companyId, userId, role, employeeId }) {
   const whereClause = { companyId };
 
-  if (employeeId) {
+  if (role === 'EMPLOYEE') {
+    whereClause.employeeId = await resolveTargetEmployeeId({ userId, companyId, role });
+  } else if (employeeId) {
     whereClause.employeeId = employeeId;
   }
 
