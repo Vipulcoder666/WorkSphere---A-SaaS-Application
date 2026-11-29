@@ -150,7 +150,7 @@ export default function EmployeesPage() {
         </form>
       )}
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-x-auto">
         {loading ? (
           <p className="p-6 text-slate-500">Loading employees...</p>
         ) : filtered.length === 0 ? (
