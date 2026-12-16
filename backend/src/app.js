@@ -11,6 +11,7 @@ const auditRoutes = require('./routes/audit.routes');
 const subscriptionRoutes = require('./routes/subscription.routes');
 
 const app = express();
+const API_PREFIX = process.env.API_PREFIX || '/api/v1';
 
 // Parse incoming JSON request bodies
 app.use(express.json());
@@ -18,17 +19,17 @@ app.use(express.json());
 // Enable Cross-Origin Resource Sharing for frontend requests
 app.use(cors());
 
-app.use('/api/v1/attendance', attendanceRoutes);
-app.use('/api/v1/users', userRoutes);
-app.use('/api/v1/leaves', leaveRoutes);
-app.use('/api/v1/dashboard', dashboardRoutes);
-app.use('/api/v1/audit-logs', auditRoutes);
-app.use('/api/v1/subscriptions', subscriptionRoutes);
+app.use(`${API_PREFIX}/attendance`, attendanceRoutes);
+app.use(`${API_PREFIX}/users`, userRoutes);
+app.use(`${API_PREFIX}/leaves`, leaveRoutes);
+app.use(`${API_PREFIX}/dashboard`, dashboardRoutes);
+app.use(`${API_PREFIX}/audit-logs`, auditRoutes);
+app.use(`${API_PREFIX}/subscriptions`, subscriptionRoutes);
 
 /**
  * Health check endpoint to verify that the API server is running.
  */
-app.get('/health', (req, res) => {
+app.get(['/health', `${API_PREFIX}/health`], (req, res) => {
   res.status(200).json({
     status: 'ok',
     service: 'WorkSphere API',
@@ -36,8 +37,8 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.use('/api/v1/companies', companyRoutes);
-app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/employees', employeeRoutes);
+app.use(`${API_PREFIX}/companies`, companyRoutes);
+app.use(`${API_PREFIX}/auth`, authRoutes);
+app.use(`${API_PREFIX}/employees`, employeeRoutes);
 
 module.exports = app;
